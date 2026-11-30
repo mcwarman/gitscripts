@@ -31,7 +31,7 @@ Switched to a new branch 'dependabot/github_actions/pascalgn/automerge-action-0.
 
 ### `gone`
 
-Cleans branches no longer present on remote. `git gone --help` for more information.
+Cleans branches no longer present on remote. Branches checked out in a worktree are skipped with a warning. `git gone --help` for more information.
 
 ### `switch-default`
 

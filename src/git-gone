@@ -41,8 +41,6 @@ do
   esac
 done
 
-gone="${remote}/.*: gone]"
-
 if [ "$help" = true ]; then
   usage
   exit 1
@@ -53,12 +51,31 @@ if [ "$prune" = true ]; then
   git remote prune "$remote"
 fi
 
+names=()
+paths=()
+while IFS=$'\t' read -r upstream_remote branch path; do
+  [[ "$upstream_remote" == "$remote" ]] || continue
+  names+=("$branch")
+  paths+=("$path")
+done < <(git for-each-ref refs/heads \
+  --format='%(if:equals=[gone])%(upstream:track)%(then)%(upstream:remotename)%09%(refname:short)%09%(worktreepath)%(end)')
+
+((${#names[@]})) || exit 0
+
 if [ "$delete" = true ] ; then
+  flag=-d
   if [ "$force" = true ] ; then
-    git branch -vv | grep "$gone" | awk '{print $1}' | xargs -r git branch -D
-  else
-    git branch -vv | grep "$gone" | awk '{print $1}' | xargs -r git branch -d
+    flag=-D
   fi
+  status=0
+  for i in "${!names[@]}"; do
+    if [[ -n "${paths[$i]}" ]]; then
+      printf 'skipping %s: checked out at %s\n' "${names[$i]}" "${paths[$i]}" >&2
+    else
+      git branch "$flag" "${names[$i]}" || status=1
+    fi
+  done
+  exit "$status"
 elif [ "$list" = true ] ; then
-  git branch -vv | grep "$gone"
+  git branch -vv --list "${names[@]}"
 fi
